@@ -1430,6 +1430,24 @@ message StoreForwardPlusPlus {
      * stop asking for it.
      */
     GONE = 12;
+
+    /*
+     * One message frame, or a whole message when it fits in one frame. The
+     * frame position lives in `frame`; frames are keyed by message hash so
+     * different archives complete each other's sets.
+     */
+    ITEM_FRAME = 13;
+
+    /*
+     * A client asking for a window, or for specific messages.
+     */
+    CLIENT_REQUEST = 14;
+
+    /*
+     * The archive's answer to a CLIENT_REQUEST: served and remaining counts,
+     * plus a retry delay when it is busy.
+     */
+    REQUEST_DONE = 15;
   }
 
   /*
@@ -1537,6 +1555,30 @@ message StoreForwardPlusPlus {
    * that still exists.
    */
   bytes sr_signature = 16;
+
+  /*
+   * Seconds since the archive first heard the message. Relative, so a
+   * clockless client can still place it.
+   */
+  uint32 heard_ago_s = 17;
+
+  /*
+   * Frame position for a message that did not fit one frame: low byte is the
+   * index, next byte is the total; 0 means not framed. Kept separate from
+   * sr_frame so the sketch-side reverse guard still holds.
+   */
+  uint32 frame = 18;
+
+  /*
+   * The archive verified the original sender's XEdDSA signature at capture.
+   * Attested by the archive's own frame signature.
+   */
+  bool origin_verified = 19;
+
+  /*
+   * Ties replies to a client request.
+   */
+  uint32 request_id = 20;
 }
 
 /*
