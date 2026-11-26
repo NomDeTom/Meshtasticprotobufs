@@ -1363,39 +1363,21 @@ message KeyVerification {
  * The actual over-the-mesh message doing store and forward++
  */
 message StoreForwardPlusPlus {
+  // The chain's link hash.
+  reserved 3;
+  reserved "commit_hash";
+
   /*
    * Enum of message types
    */
   enum SFPP_message_type {
-    /*
-     * Send an announcement of the canonical tip of a chain
-     */
-    CANON_ANNOUNCE = 0;
+    // Proto3 requires a zero value; it no longer names a chain message.
+    SFPP_MESSAGE_TYPE_UNSPECIFIED = 0;
 
-    /*
-     * Query whether a specific link is on the chain
-     */
-    CHAIN_QUERY = 1;
-
-    /*
-     * Request the next link in the chain
-     */
-    LINK_REQUEST = 3;
-
-    /*
-     * Provide a link to add to the chain
-     */
-    LINK_PROVIDE = 4;
-
-    /*
-     * If we must fragment, send the first half
-     */
-    LINK_PROVIDE_FIRSTHALF = 5;
-
-    /*
-     * If we must fragment, send the second half
-     */
-    LINK_PROVIDE_SECONDHALF = 6;
+    // Retired chain message types. Zero is the required sentinel above, so its name alone is reserved.
+    reserved 1, 3, 4, 5, 6;
+    reserved "CANON_ANNOUNCE", "CHAIN_QUERY", "LINK_REQUEST", "LINK_PROVIDE",
+        "LINK_PROVIDE_FIRSTHALF", "LINK_PROVIDE_SECONDHALF";
 
     /*
      * Summarise one bucket: its member count, checksum and sketch.
@@ -1459,11 +1441,6 @@ message StoreForwardPlusPlus {
    * The hash of the specific message
    */
   bytes message_hash = 2;
-
-  /*
-   * The hash of a link on a chain
-   */
-  bytes commit_hash = 3;
 
   /*
    * the root hash of a chain

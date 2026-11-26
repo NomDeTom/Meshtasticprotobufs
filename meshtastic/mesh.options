@@ -76,7 +76,6 @@
 *KeyVerification.hash2 max_size:32
 
 *StoreForwardPlusPlus.message_hash max_size:32
-*StoreForwardPlusPlus.commit_hash max_size:32
 *StoreForwardPlusPlus.root_hash max_size:32
 # Also carries an ADVERT's sketch: 128 bytes at capacity 32.
 *StoreForwardPlusPlus.message max_size:240
