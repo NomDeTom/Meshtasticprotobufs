@@ -1473,10 +1473,10 @@ message StoreForwardPlusPlus {
   uint32 encapsulated_from = 8;
 
   /*
-   * The receive time of the message in question
-   * On a whole-window ADVERT this carries the packed advert scope.
+   * The packed advert scope on a whole-window ADVERT: schema version, retention,
+   * window fraction and store size.
    */
-  uint32 encapsulated_rxtime = 9;
+  uint32 scope = 9;
 
   /*
    * On the set-reconciliation messages this is the content bucket: the first
