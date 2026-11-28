@@ -1363,9 +1363,9 @@ message KeyVerification {
  * The actual over-the-mesh message doing store and forward++
  */
 message StoreForwardPlusPlus {
-  // The chain's link hash.
-  reserved 3;
-  reserved "commit_hash";
+  // Retired chain link hash and the old seconds-since-heard age.
+  reserved 3, 17;
+  reserved "commit_hash", "heard_ago_s";
 
   /*
    * Enum of message types
@@ -1531,12 +1531,6 @@ message StoreForwardPlusPlus {
   bytes sr_signature = 16;
 
   /*
-   * Seconds since the archive first heard the message. Relative, so a
-   * clockless client can still place it.
-   */
-  uint32 heard_ago_s = 17;
-
-  /*
    * Frame position for a message that did not fit one frame: low byte is the
    * index, next byte is the total; 0 means not framed. Kept separate from
    * sr_frame so the sketch-side reverse guard still holds.
@@ -1553,6 +1547,13 @@ message StoreForwardPlusPlus {
    * Ties replies to a client request.
    */
   uint32 request_id = 20;
+
+  /*
+   * Seconds since the archive first heard the message, as a 14-bit minifloat:
+   * four-bit exponent and ten-bit mantissa, so the code is monotonic and 2 B
+   * as a varint. Zero means unknown.
+   */
+  uint32 age = 21;
 }
 
 /*
