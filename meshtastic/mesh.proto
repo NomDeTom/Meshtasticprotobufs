@@ -1455,7 +1455,7 @@ message StoreForwardPlusPlus {
    * On an ADVERT this instead carries the sketch: odd power sums over
    * GF(2^32), four bytes per unit of capacity, little-endian per element. XOR
    * two of them and the result is the sketch of the symmetric difference.
-   * Capacity 32 is 128 bytes, well inside this field's bound.
+   * Capacity 48 is 192 bytes, well inside this field's bound.
    */
   bytes message = 5;
 
@@ -1476,16 +1476,15 @@ message StoreForwardPlusPlus {
 
   /*
    * The receive time of the message in question
+   * On a whole-window ADVERT this carries the packed advert scope.
    */
   uint32 encapsulated_rxtime = 9;
 
   /*
-   * Used in a LINK_REQUEST to specify the message X spots back from head
-   * On ADVERT through GONE this is the bucket index, which is the same counter
-   * quantised: buckets close on a fixed object count, so both sides derive the
-   * index from the chain counter rather than from local time.
+   * On the set-reconciliation messages this is the content bucket: the first
+   * byte of the object hash, or the reserved whole-window value.
    */
-  uint32 chain_count = 10;
+  uint32 bucket = 10;
 
   /*
    * Which derivation produced the set-reconciliation fields: the hash, the
