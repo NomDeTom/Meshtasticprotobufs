@@ -1363,9 +1363,9 @@ message KeyVerification {
  * The actual over-the-mesh message doing store and forward++
  */
 message StoreForwardPlusPlus {
-  // Retired chain link hash and the old seconds-since-heard age.
-  reserved 3, 17;
-  reserved "commit_hash", "heard_ago_s";
+  // Retired: the chain link hash, the old seconds-since-heard age and the retention checkpoint's signature.
+  reserved 3, 16, 17;
+  reserved "commit_hash", "sr_signature", "heard_ago_s";
 
   /*
    * Enum of message types
@@ -1374,14 +1374,16 @@ message StoreForwardPlusPlus {
     // Proto3 requires a zero value; it no longer names a chain message.
     SFPP_MESSAGE_TYPE_UNSPECIFIED = 0;
 
-    // Retired chain message types. Zero is the required sentinel above, so its name alone is reserved.
-    reserved 1, 3, 4, 5, 6;
+    // Retired chain message types, the unused item provide and the unused retention checkpoint.
+    // Zero is the required sentinel above, so its name alone is reserved; 2 was never assigned.
+    reserved 1, 2, 3, 4, 5, 6, 9, 12;
     reserved "CANON_ANNOUNCE", "CHAIN_QUERY", "LINK_REQUEST", "LINK_PROVIDE",
-        "LINK_PROVIDE_FIRSTHALF", "LINK_PROVIDE_SECONDHALF";
+        "LINK_PROVIDE_FIRSTHALF", "LINK_PROVIDE_SECONDHALF", "ITEM_PROVIDE", "GONE";
 
     /*
-     * Summarise one bucket: its member count, checksum and sketch.
-     * Also serves as discovery - the sender is the enclosing packet's sender.
+     * Summarise the archive's window: its member count, checksum and sketch,
+     * with the store's declared scope. Also serves as discovery - the sender
+     * is the enclosing packet's sender.
      */
     ADVERT = 7;
 
@@ -1392,26 +1394,15 @@ message StoreForwardPlusPlus {
     ITEM_REQUEST = 8;
 
     /*
-     * Provide one object in the item protocol's own encoding.
-     */
-    ITEM_PROVIDE = 9;
-
-    /*
-     * Ask for a bucket's full short-ID list. Escalation after a checksum
-     * mismatch, or after a sketch that would not decode.
+     * Ask for the window's full short-ID list: the listing. Sent when a
+     * sketch would not decode, or when a checksum still differs.
      */
     ENUM_REQUEST = 10;
 
     /*
-     * The full short-ID list for one bucket.
+     * The window's full short-ID list, paged across frames.
      */
     ENUM_PROVIDE = 11;
-
-    /*
-     * Signed retention checkpoint: everything below this bucket is gone, so
-     * stop asking for it.
-     */
-    GONE = 12;
 
     /*
      * One message frame, or a whole message when it fits in one frame. The
@@ -1479,8 +1470,8 @@ message StoreForwardPlusPlus {
   uint32 scope = 9;
 
   /*
-   * On the set-reconciliation messages this is the content bucket: the first
-   * byte of the object hash, or the reserved whole-window value.
+   * Retired from the wire: older builds put a content bucket here. Kept so a
+   * receiver can recognise such a message and refuse it.
    */
   uint32 bucket = 10;
 
@@ -1489,14 +1480,14 @@ message StoreForwardPlusPlus {
    * short-ID width, the checksum domain string and the content-bucket
    * derivation. All of them must match before a decoded difference means
    * anything, so one number covers the lot and any change to any of them is a
-   * bump. Required on ADVERT through GONE; zero is invalid rather than
+   * bump. Required on the set-reconciliation types; zero is invalid rather than
    * defaulting to 1. A receiver that does not implement the stated version
    * discards the message rather than parsing it under its own rules.
    */
   uint32 sr_version = 11;
 
   /*
-   * Members in the bucket. Sizing only, never correctness: a peer learns a
+   * Members in the window. Sizing only, never correctness: a peer learns a
    * lower bound on how much the two sides differ by before building anything.
    */
   uint32 sr_count = 12;
@@ -1519,16 +1510,9 @@ message StoreForwardPlusPlus {
 
   /*
    * Short IDs, in an ITEM_REQUEST naming what is wanted or in an ENUM_PROVIDE
-   * enumerating a bucket. Zero is not a representable member.
+   * listing the window. Zero is not a representable member.
    */
   repeated fixed32 sr_short_ids = 15;
-
-  /*
-   * Signature over the message. Only GONE requires one: it is the message that
-   * means "stop asking", so an unsigned one denies service against a bucket
-   * that still exists.
-   */
-  bytes sr_signature = 16;
 
   /*
    * Frame position for a message that did not fit one frame: low byte is the

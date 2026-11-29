@@ -81,7 +81,6 @@
 *StoreForwardPlusPlus.message max_size:240
 # 40 short IDs is one full listing frame.
 *StoreForwardPlusPlus.sr_short_ids max_count:40
-*StoreForwardPlusPlus.sr_signature max_size:64
 
 *RemoteShell.payload max_size:200
 
