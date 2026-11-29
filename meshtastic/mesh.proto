@@ -1423,9 +1423,9 @@ message StoreForwardPlusPlus {
     REQUEST_DONE = 15;
 
     /*
-     * Ask archives to advertise one content class now. An archive holding it
-     * answers with one broadcast ADVERT for that class, at most once per
-     * listing cooldown.
+     * Ask archives to advertise one content class now. Broadcast, every
+     * archive holding it answers; addressed, only that archive does. The answer
+     * is one broadcast ADVERT for that class, at most once per listing cooldown.
      */
     ADVERT_REQUEST = 16;
   }
@@ -1472,7 +1472,8 @@ message StoreForwardPlusPlus {
 
   /*
    * The packed advert scope on a whole-window ADVERT: schema version, retention,
-   * window fraction, store size and the archive's pacing class.
+   * window fraction, store size and the archive's pacing class: the interval
+   * between frames one requester can expect, 2 s << (class - 1), 7 = 128 s or more.
    */
   uint32 scope = 9;
 
@@ -1559,6 +1560,12 @@ message StoreForwardPlusPlus {
    * Absent means text only.
    */
   uint32 archived_classes = 23;
+
+  /*
+   * On an ADVERT, the bytes a signature adds to a broadcast this archive will
+   * accept: 0 accepts unsigned, 66 is XEdDSA. Any nonzero value means signed only.
+   */
+  uint32 signature_overhead = 24;
 }
 
 /*
