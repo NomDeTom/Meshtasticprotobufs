@@ -1421,6 +1421,13 @@ message StoreForwardPlusPlus {
      * plus a retry delay when it is busy.
      */
     REQUEST_DONE = 15;
+
+    /*
+     * Ask archives to advertise one content class now. An archive holding it
+     * answers with one broadcast ADVERT for that class, at most once per
+     * listing cooldown.
+     */
+    ADVERT_REQUEST = 16;
   }
 
   /*
@@ -1465,7 +1472,7 @@ message StoreForwardPlusPlus {
 
   /*
    * The packed advert scope on a whole-window ADVERT: schema version, retention,
-   * window fraction and store size.
+   * window fraction, store size and the archive's pacing class.
    */
   uint32 scope = 9;
 
@@ -1535,9 +1542,23 @@ message StoreForwardPlusPlus {
   /*
    * Seconds since the archive first heard the message, as a 14-bit minifloat:
    * four-bit exponent and ten-bit mantissa, so the code is monotonic and 2 B
-   * as a varint. Zero means unknown.
+   * as a varint. Zero means unknown. On an ENUM_PROVIDE page it is the age of
+   * the youngest object listed on that page.
    */
   uint32 age = 21;
+
+  /*
+   * The content class a set-reconciliation message is about: the portnum of
+   * the archived packets. Absent means text messages.
+   */
+  uint32 content_class = 22;
+
+  /*
+   * On an ADVERT, the content classes the archive keeps, one bit each: text,
+   * position, nodeinfo, telemetry, waypoint, detection sensor, range test.
+   * Absent means text only.
+   */
+  uint32 archived_classes = 23;
 }
 
 /*
