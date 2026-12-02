@@ -1428,6 +1428,18 @@ message StoreForwardPlusPlus {
      * is one broadcast ADVERT for that class, at most once per listing cooldown.
      */
     ADVERT_REQUEST = 16;
+
+    /*
+     * The answer to an ITEM_REQUEST naming short IDs this archive cannot serve.
+     * It carries those IDs in sr_short_ids, so the requester strikes only them.
+     */
+    NOT_HELD = 17;
+
+    /*
+     * The answer to an ENUM_REQUEST whose window does not fit one listing. It
+     * carries no short IDs; the requester stops waiting for pages.
+     */
+    LISTING_TOO_LARGE = 18;
   }
 
   /*
@@ -2022,6 +2034,28 @@ message MeshPacket {
   }
 
   /*
+   * Where a recovered text came from and how old it was when delivered. Never
+   * sent over the radio links; set only on a text recovered from an SF++ archive.
+   */
+  message RecoveredInfo {
+    /*
+     * Node number of the archive that served the recovered text.
+     */
+    fixed32 archive = 1;
+
+    /*
+     * Seconds between the archive first hearing the original and this delivery.
+     * Placement is delivery time minus this age; rx_time itself stays delivery time.
+     */
+    uint32 age_s = 2;
+
+    /*
+     * The serving archive verified the original sender's signature before serving it.
+     */
+    bool origin_verified = 3;
+  }
+
+  /*
    * The sending node number.
    * Note: Our crypto implementation uses this field as well.
    * See [crypto](/docs/overview/encryption) for details.
@@ -2215,6 +2249,12 @@ message MeshPacket {
    * Set by whoever queues the packet, and read by the radio driver when it draws the backoff.
    */
   SlotParity slot_parity = 24;
+
+  /*
+   * Present when this text was recovered from an SF++ archive rather than heard live.
+   * rx_time stays the delivery time; the client places the text by subtracting age_s.
+   */
+  RecoveredInfo recovered = 25;
 }
 
 /*
