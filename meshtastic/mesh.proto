@@ -1578,6 +1578,48 @@ message StoreForwardPlusPlus {
    * accept: 0 accepts unsigned, 66 is XEdDSA. Any nonzero value means signed only.
    */
   uint32 signature_overhead = 24;
+
+  /*
+   * On a CLIENT_REQUEST, objects the archive first heard at most this many
+   * seconds ago, in elapsed time; 0 means the archive's window. Refused with
+   * encapsulated_from and encapsulated_id.
+   */
+  uint32 since_s = 25;
+
+  /*
+   * On a CLIENT_REQUEST, the page size asked. The archive clamps it to its own
+   * cap; 0 means the cap.
+   */
+  uint32 max_items = 26;
+
+  /*
+   * On a CLIENT_REQUEST, 0 for the first page, else the value the last
+   * REQUEST_DONE returned. On a REQUEST_DONE, the next page's cursor, 0 for none.
+   */
+  uint32 cursor = 27;
+
+  /*
+   * On a REQUEST_DONE, the number of objects queued for this page.
+   */
+  uint32 served = 28;
+
+  /*
+   * On a REQUEST_DONE, the number of objects held back by serve-once inside
+   * its cooldown.
+   */
+  uint32 deferred = 29;
+
+  /*
+   * On a REQUEST_DONE, the number of objects in the asked window beyond this
+   * page.
+   */
+  uint32 remaining = 30;
+
+  /*
+   * On a REQUEST_DONE, ask again after this many seconds: no slot, lane full,
+   * or objects deferred.
+   */
+  uint32 retry_after_s = 31;
 }
 
 /*
