@@ -1620,6 +1620,13 @@ message StoreForwardPlusPlus {
    * or objects deferred.
    */
   uint32 retry_after_s = 31;
+
+  /*
+   * On an ADVERT, a monotonic per-archive sequence. The receiver drops an
+   * advert whose sequence is not newer than the last accepted one from this
+   * peer and root. Absent from an old archive, which the receiver accepts.
+   */
+  uint32 advert_seq = 32;
 }
 
 /*
