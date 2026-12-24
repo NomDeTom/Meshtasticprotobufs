@@ -57,6 +57,24 @@
 
 *FromRadio.payload_variant anonymous_oneof:true
 
+# Transparent mode on several paths. Eight is the firmware's largest path table. The nested MeshPacket
+# (456) and the eight paths both keep ToRadio and FromRadio under MAX_TO_FROM_RADIO_SIZE (512).
+*TransparentPath.id int_size:8
+*TransparentPath.spread_factor int_size:8
+*TransparentPath.coding_rate int_size:8
+*TransparentPath.sync_word int_size:16
+*TransparentPath.preamble_length int_size:16
+*TransparentPath.tx_power int_size:8
+*TransparentRequest.payload_variant anonymous_oneof:true
+*TransparentRequest.SetPaths.paths max_count:8
+*TransparentRequest.Transmit.path_id int_size:8
+*TransparentPlacement.paths max_count:8
+*TransparentPlacement.max_paths int_size:8
+*TransparentPlacement.max_listening int_size:8
+*TransparentPlacement.PathStatus.id int_size:8
+*TransparentReceive.path_id int_size:8
+*TransparentResponse.payload_variant anonymous_oneof:true
+
 *Routing.variant anonymous_oneof:true
 *Routing.ack_proof max_size:8
 

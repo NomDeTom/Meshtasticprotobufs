@@ -2693,6 +2693,12 @@ message FromRadio {
      * palette_signature (see DisplayPalette).
      */
     DisplayPalette display_palette = 22;
+
+    /*
+     * Transparent mode on several radio paths: what the device placed, sent
+     * and heard. Only sent to a client that has sent a TransparentRequest.
+     */
+    TransparentResponse transparent_response = 23;
   }
 }
 
@@ -3513,6 +3519,258 @@ message ToRadio {
      * Heartbeat message (used to keep the device connection awake on serial)
      */
     Heartbeat heartbeat = 7;
+
+    /*
+     * Transparent mode on several radio paths. Firmware without it ignores
+     * this and never answers.
+     */
+    TransparentRequest transparent_request = 8;
+  }
+}
+
+/*
+ * One complete set of radio settings for a device in LoRaConfig.transparent_mode.
+ */
+message TransparentPath {
+  /*
+   * The client's own number for this path. 0 is the path LoRaConfig describes.
+   */
+  uint32 id = 1;
+
+  /*
+   * Region whose band and power limits apply.
+   */
+  Config.LoRaConfig.RegionCode region = 2;
+
+  /*
+   * Carrier frequency in Hz, without the device's own LoRaConfig.frequency_offset.
+   */
+  uint32 frequency = 3;
+
+  /*
+   * Bandwidth in Hz.
+   */
+  uint32 bandwidth = 4;
+
+  uint32 spread_factor = 5;
+
+  /*
+   * The denominator of the coding rate: 5 to 8 for 4/5 to 4/8.
+   */
+  uint32 coding_rate = 6;
+
+  uint32 sync_word = 7;
+
+  /*
+   * Preamble length in symbols.
+   */
+  uint32 preamble_length = 8;
+
+  /*
+   * Transmit power in dBm. The device may lower it to its own limit.
+   */
+  int32 tx_power = 9;
+
+  /*
+   * Listen on this path if a detector is free. If false, it is only sent on.
+   */
+  bool receive = 10;
+}
+
+/*
+ * From a client that uses a device in LoRaConfig.transparent_mode as its radio,
+ * to use more than the one path in LoRaConfig.
+ *
+ * The client sends set_paths. A device that supports this answers with
+ * TransparentPlacement, and from then on:
+ *  - the client sends frames with transmit, not ToRadio.packet;
+ *  - the device reports each one with TransparentTransmitResult;
+ *  - received frames arrive as TransparentReceive, not FromRadio.packet.
+ * This lasts until the device restarts, leaves transparent mode, or the client
+ * disconnects. A client that gets no answer keeps to ToRadio.packet on one path.
+ */
+message TransparentRequest {
+  /*
+   * Replaces every path. In order of preference for listening, starting with path 0.
+   */
+  message SetPaths {
+    /*
+     * Chosen by the client and different each time the paths change. Every message
+     * about these paths carries it, so that late ones can be told apart. Not 0.
+     */
+    uint32 generation = 1;
+
+    repeated TransparentPath paths = 2;
+  }
+
+  /*
+   * Send one frame on a path.
+   */
+  message Transmit {
+    uint32 generation = 1;
+
+    /*
+     * TransparentPath.id
+     */
+    uint32 path_id = 2;
+
+    /*
+     * Chosen by the client for this attempt, as a retry can reuse packet.id. Not 0.
+     */
+    uint32 token = 3;
+
+    /*
+     * Must be encrypted.
+     */
+    MeshPacket packet = 4;
+  }
+
+  oneof payload_variant {
+    SetPaths set_paths = 1;
+
+    Transmit transmit = 2;
+
+    /*
+     * Token of a transmit to drop if it is not yet on the air. It still gets its
+     * one TransparentTransmitResult, whether or not this came in time.
+     */
+    uint32 cancel = 3;
+  }
+}
+
+/*
+ * Answer to TransparentRequest.set_paths. Also sent again, with the same
+ * generation, if the device can no longer listen as it reported.
+ */
+message TransparentPlacement {
+  enum Status {
+    /*
+     * Can send on it, and listens on it.
+     */
+    LISTENING = 0;
+
+    /*
+     * Can send on it, but does not listen on it, as asked.
+     */
+    TRANSMIT_ONLY = 1;
+
+    /*
+     * Can send on it. Asked to listen, but every detector is in use.
+     */
+    NO_FREE_DETECTOR = 2;
+
+    /*
+     * Can send on it. Asked to listen, but the radio cannot listen on it together
+     * with path 0, for example because the frequency or bandwidth differs.
+     */
+    CANNOT_LISTEN_TOGETHER = 3;
+
+    /*
+     * Not usable: the settings are invalid, or this radio or region does not allow them.
+     */
+    INVALID = 4;
+  }
+
+  message PathStatus {
+    uint32 id = 1;
+
+    Status status = 2;
+  }
+
+  uint32 generation = 1;
+
+  /*
+   * False if none of the paths were taken. The device then stays as it was, and
+   * paths says which were at fault.
+   */
+  bool accepted = 2;
+
+  repeated PathStatus paths = 3;
+
+  /*
+   * The most paths this device can hold.
+   */
+  uint32 max_paths = 4;
+
+  /*
+   * The most paths this device can listen on at once.
+   */
+  uint32 max_listening = 5;
+}
+
+/*
+ * What became of one TransparentRequest.transmit. Sent once for each.
+ */
+message TransparentTransmitResult {
+  enum Status {
+    /*
+     * The radio reported the end of the transmission.
+     */
+    SENT = 0;
+
+    /*
+     * Never on the air: the radio or a limit of the device stopped it.
+     */
+    NOT_SENT = 1;
+
+    /*
+     * Never on the air: cancelled in time.
+     */
+    CANCELLED = 2;
+
+    /*
+     * Never on the air: refused, because the generation or path is not in use, the
+     * frame is not valid, or the queue is full.
+     */
+    REFUSED = 3;
+
+    /*
+     * Started, but the radio never reported the end. Count its airtime.
+     */
+    UNCERTAIN = 4;
+  }
+
+  uint32 generation = 1;
+
+  uint32 token = 2;
+
+  Status status = 3;
+
+  /*
+   * Time on air in milliseconds, or 0 if it was never on the air.
+   */
+  uint32 airtime_ms = 4;
+}
+
+/*
+ * A frame heard in transparent mode, exactly as received.
+ */
+message TransparentReceive {
+  uint32 generation = 1;
+
+  /*
+   * TransparentPath.id of the path it was heard on. Absent if the radio could not tell.
+   */
+  optional uint32 path_id = 2;
+
+  /*
+   * Time on air in milliseconds.
+   */
+  uint32 airtime_ms = 3;
+
+  MeshPacket packet = 4;
+}
+
+/*
+ * To a client that has sent a TransparentRequest.
+ */
+message TransparentResponse {
+  oneof payload_variant {
+    TransparentPlacement placement = 1;
+
+    TransparentTransmitResult transmit_result = 2;
+
+    TransparentReceive receive = 3;
   }
 }
 
